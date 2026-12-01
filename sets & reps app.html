@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="sk" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tréningový denník</title>
+<meta name="description" content="Tréningový denník: váhy, opakovania a história. Funguje offline, dáta sú v tvojom zariadení.">
+<meta name="theme-color" content="#0D1312">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tréning">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F766E'/%3E%3Cpath d='M20 18v28M44 18v28M12 25v14M52 25v14M20 32h24' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+/* Téma sa nastaví hneď, aby stránka pri štarte nebliakla. */
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem("trening.settings.v1") || "{}");
+    if (s.theme === "light" || s.theme === "auto" || s.theme === "dark") document.documentElement.setAttribute("data-theme", s.theme);
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root {
+    --bg: #0D1312;
+    --surface: #151D1B;
+    --surface2: #1B2623;
+    --line: #27322F;
+    --fg: #E7EFED;
+    --muted: #8FA29D;
+    --accent: #3CC9B8;
+    --accent-ink: #04211D;
+    --field: #0D1312;
+    --ph: #5F746F;
+    --danger: #F0847C;
+    --font-display: "Roboto Condensed", "Arial Narrow", "Helvetica Neue", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #F2F5F4; --surface: #FFFFFF; --surface2: #EAF0EE; --line: #D5DEDB; --fg: #10201D; --muted: #55665F;
+    --accent: #0F766E; --accent-ink: #FFFFFF; --field: #F2F5F4; --ph: #7E908B; --danger: #B42318;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    :root[data-theme="auto"] {
+      --bg: #F2F5F4; --surface: #FFFFFF; --surface2: #EAF0EE; --line: #D5DEDB; --fg: #10201D; --muted: #55665F;
+      --accent: #0F766E; --accent-ink: #FFFFFF; --field: #F2F5F4; --ph: #7E908B; --danger: #B42318;
+      color-scheme: light;
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+    overscroll-behavior-y: none;
+  }
+  button { font: inherit; color: inherit; }
+  .wrap {
+    max-width: 560px; margin: 0 auto;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+  }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- hlavička tréningu ---------- */
+  .head { display: grid; gap: 14px; margin-bottom: 14px; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .eyebrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .datepill {
+    position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+    font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: pointer;
+  }
+  .datepill input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+  h1 { margin: 4px 0 0; font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1; letter-spacing: .01em; }
+  h2.sec { margin: 0 0 10px; font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 3px; gap: 3px; }
+  .seg button {
+    font-weight: 600; font-size: 15px; color: var(--muted); background: transparent; border: 0; border-radius: 9px;
+    padding: 8px 20px; min-height: 42px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  .progress { display: flex; align-items: center; gap: 12px; }
+  .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .25s ease; }
+  .count { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; min-width: 3.2em; text-align: right; }
+
+  .banner {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px 12px;
+    border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--surface);
+    font-size: 13px;
+  }
+  .banner.warn { border-left-color: var(--danger); }
+  .banner span { flex: 1 1 200px; min-width: 0; }
+
+  /* ---------- karty cvikov ---------- */
+  ul.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ex {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 12px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 10px; align-items: center;
+  }
+  .check { position: relative; display: block; width: 48px; height: 48px; margin: -5px 0 -5px -7px; cursor: pointer; }
+  .check input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .box {
+    position: absolute; inset: 9px; border-radius: 9px; border: 2px solid var(--muted);
+    display: grid; place-items: center; transition: background .15s, border-color .15s; pointer-events: none;
+  }
+  .box svg { width: 17px; height: 17px; opacity: 0; stroke: var(--accent-ink); }
+  .check input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .check input:checked + .box svg { opacity: 1; }
+  .check input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .meta { min-width: 0; }
+  .name { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 8px; }
+  .code { font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--accent); letter-spacing: .02em; }
+  h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.1; }
+  .note { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+  .ex.done h3 { color: var(--muted); }
+
+  .vars { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .chip { position: relative; display: block; min-width: 0; }
+  .chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .chip span {
+    display: flex; align-items: center; min-height: 40px; padding: 6px 12px; line-height: 1.25;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--field);
+    font-size: 13px; font-weight: 500; color: var(--muted);
+  }
+  .chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .last {
+    grid-column: 1 / -1; display: grid; gap: 1px; text-align: left; width: 100%; padding: 8px 12px;
+    border: 1px dashed var(--line); border-radius: 10px; background: var(--surface2); cursor: pointer; color: var(--fg);
+  }
+  .last .l1 { font-size: 12px; font-weight: 600; color: var(--accent); }
+  .last .l2 { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .lastnote { grid-column: 1 / -1; margin: -4px 0 0; font-size: 12px; color: var(--muted); }
+
+  .sets { grid-column: 1 / -1; display: grid; gap: 8px; }
+  .set { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 42px; gap: 8px; align-items: center; }
+  .list.rir-on .set { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 58px 42px; gap: 6px; }
+  .sl { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+  .in { position: relative; min-width: 0; }
+  .in.rir { display: none; }
+  .list.rir-on .in.rir { display: block; }
+  .in input {
+    width: 100%; min-width: 0; height: 52px; padding: 0 34px 0 12px;
+    font-family: var(--font-display); font-weight: 700; font-size: 25px; color: var(--fg);
+    background: var(--field); border: 1px solid var(--line); border-radius: 10px;
+    font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none;
+  }
+  .in.rp input { padding-right: 46px; }
+  .in.rir input { padding: 0 6px; text-align: center; font-size: 22px; }
+  .in input::placeholder { color: var(--ph); opacity: 1; font-weight: 500; }
+  .in input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--accent); }
+  .list.rir-on .in input { font-size: 22px; padding-left: 8px; }
+  .list.rir-on .in.kg input { padding-right: 25px; }
+  .list.rir-on .in.rp input { padding-right: 6px; }
+  .list.rir-on .in.rp::after { content: none; }
+  .list.rir-on .in.kg::after { right: 6px; font-size: 10px; }
+  .list.rir-on .in.rir input { padding: 0 4px; }
+  .in::after {
+    position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+    font-size: 11px; font-weight: 600; color: var(--muted); pointer-events: none;
+  }
+  .in.kg::after { content: "kg"; }
+  .in.rp::after { content: "opak."; }
+  .x {
+    width: 42px; height: 52px; border: 1px solid var(--line); border-radius: 10px; background: transparent;
+    color: var(--muted); font-size: 17px; cursor: pointer; display: grid; place-items: center; padding: 0;
+  }
+  .x:active { background: var(--surface2); }
+
+  .acts { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+  .mini {
+    min-height: 42px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--field);
+    font-size: 13px; font-weight: 600; color: var(--fg); cursor: pointer;
+  }
+  .mini.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .mini.danger { color: var(--danger); }
+  .mini.on { border-color: var(--accent); color: var(--accent); }
+  .notebox { grid-column: 1 / -1; }
+  .notebox input {
+    width: 100%; height: 46px; padding: 0 12px; font-size: 16px; color: var(--fg);
+    background: var(--field); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .notebox input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px var(--accent); }
+
+  .status { min-height: 1.4em; margin: 14px 2px 0; font-size: 13px; color: var(--muted); }
+
+  /* ---------- história a záloha ---------- */
+  .hcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
+  .hcard summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px; min-height: 56px;
+  }
+  .hcard summary::-webkit-details-marker { display: none; }
+  .hcard summary .hd { flex: 1; min-width: 0; font-weight: 600; }
+  .hcard summary .hs { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .plan { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: 0 10px; line-height: 30px; }
+  .hbody { padding: 0 14px 14px; display: grid; gap: 8px; }
+  .hl { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; font-size: 14px; }
+  .hl .code { font-size: 16px; }
+  .hl b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hl small { display: block; color: var(--muted); font-size: 12px; }
+  .hl .hv { color: var(--fg); }
+  .empty { color: var(--muted); padding: 20px 4px; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; display: grid; gap: 10px; }
+  .card h3 { font-size: 21px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; }
+  .btns { display: grid; gap: 8px; }
+  .btn {
+    min-height: 50px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field);
+    font-weight: 600; font-size: 15px; cursor: pointer; text-align: center; color: var(--fg);
+  }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.danger { color: var(--danger); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .row label { font-weight: 600; }
+  .switch { position: relative; width: 52px; height: 30px; flex: none; }
+  .switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+  .switch i { position: absolute; inset: 0; border-radius: 15px; background: var(--line); transition: background .15s; pointer-events: none; }
+  .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--fg); transition: transform .15s; }
+  .switch input:checked + i { background: var(--accent); }
+  .switch input:checked + i::after { transform: translateX(22px); background: var(--accent-ink); }
+  .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+  details.how summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+  details.how ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; }
+  details.how li b { font-weight: 600; }
+  .kv { display: grid; gap: 4px; font-size: 14px; }
+  .kv div { display: flex; justify-content: space-between; gap: 12px; }
+  .kv span:first-child { color: var(--muted); }
+
+  /* ---------- spodná navigácia, toast, dialóg ---------- */
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .tabs .in2 { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .tabs button {
+    display: grid; justify-items: center; gap: 2px; padding: 9px 4px 8px; min-height: 60px;
+    background: transparent; border: 0; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .tabs button svg { width: 24px; height: 24px; }
+  .tabs button[aria-current="page"] { color: var(--accent); }
+
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 30; max-width: min(520px, calc(100vw - 24px)); width: max-content;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px;
+    border-radius: 12px; background: var(--fg); color: var(--bg); font-size: 14px; font-weight: 500;
+    box-shadow: 0 6px 24px rgba(0,0,0,.35);
+  }
+  .toast button { min-height: 36px; padding: 4px 12px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; cursor: pointer; }
+
+  .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet {
+    width: 100%; max-width: 560px; background: var(--surface); border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: grid; gap: 12px; border: 1px solid var(--line);
+  }
+  .sheet h3 { font-size: 24px; }
+  .sheet p { margin: 0; color: var(--muted); }
+
+  @media (max-width: 360px) {
+    h1 { font-size: 34px; }
+    .set { gap: 6px; }
+    .in input { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bar i, .box, .switch i, .switch i::after { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- ===== TRÉNING ===== -->
+  <section id="view-log" class="view">
+    <div id="banner" class="banner" hidden>
+      <span id="bannerText"></span>
+      <button type="button" id="bannerGo" class="mini pri">Stiahnuť zálohu</button>
+      <button type="button" id="bannerX" class="mini" aria-label="Skryť upozornenie">✕</button>
+    </div>
+    <header class="head">
+      <div class="top">
+        <div>
+          <div class="eyebrow">
+            <label class="datepill"><span id="dateLabel">&nbsp;</span><input type="date" id="dateInput" aria-label="Zmeniť dátum tréningu"></label>
+            <button type="button" id="todayBtn" class="mini" hidden>Dnes</button>
+          </div>
+          <h1>Tréning <span id="planLabel">A</span></h1>
+        </div>
+        <div class="seg" role="group" aria-label="Tréning A alebo B">
+          <button type="button" id="planA" data-plan="A" aria-pressed="true">A</button>
+          <button type="button" id="planB" data-plan="B" aria-pressed="false">B</button>
+        </div>
+      </div>
+      <div class="progress">
+        <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+        <div class="count" id="count" aria-live="polite">0 / 0</div>
+      </div>
+    </header>
+    <ul id="list" class="list"></ul>
+    <p class="status" id="status" aria-live="polite"></p>
+  </section>
+
+  <!-- ===== HISTÓRIA ===== -->
+  <section id="view-hist" class="view" hidden>
+    <h2 class="sec">História</h2>
+    <div id="histList"></div>
+  </section>
+
+  <!-- ===== ZÁLOHA A NASTAVENIA ===== -->
+  <section id="view-backup" class="view" hidden>
+    <h2 class="sec">Záloha a nastavenia</h2>
+
+    <div class="card">
+      <h3>Záloha dát</h3>
+      <div class="kv">
+        <div><span>Uložených tréningov</span><b id="kvCount">0</b></div>
+        <div><span>Posledná záloha</span><b id="kvLast">nikdy</b></div>
+      </div>
+      <p>Dáta sú len v tomto zariadení. Ak vymažeš údaje prehliadača alebo zmeníš telefón, bez zálohy o históriu prídeš. Stiahni si zálohu aspoň raz týždenne.</p>
+      <div class="btns">
+        <button type="button" class="btn pri" id="expJson">Stiahnuť zálohu (JSON)</button>
+        <button type="button" class="btn" id="expShare" hidden>Zdieľať zálohu…</button>
+        <button type="button" class="btn" id="expCopy">Skopírovať zálohu do schránky</button>
+        <button type="button" class="btn" id="expCsv">Exportovať do tabuľky (CSV)</button>
+      </div>
+      <p>CSV je na prezeranie (oddeľovač „;“, desatinná čiarka). Na obnovenie slúži len JSON.</p>
+    </div>
+
+    <div class="card">
+      <h3>Obnoviť zo zálohy</h3>
+      <p>Vyber súbor zálohy (JSON). Môžeš ho zlúčiť s dátami v zariadení alebo ich ním nahradiť.</p>
+      <div class="btns">
+        <button type="button" class="btn" id="impBtn">Vybrať súbor zálohy…</button>
+      </div>
+      <input type="file" id="impFile" accept=".json,application/json,text/plain" hidden>
+    </div>
+
+    <div class="card">
+      <h3>Nastavenia</h3>
+      <div>
+        <div class="row"><span style="font-weight:600">Vzhľad</span></div>
+        <div class="seg" role="group" aria-label="Vzhľad" id="themeSeg" style="display:flex">
+          <button type="button" data-theme-pick="dark" style="flex:1">Tmavý</button>
+          <button type="button" data-theme-pick="auto" style="flex:1">Podľa telefónu</button>
+          <button type="button" data-theme-pick="light" style="flex:1">Svetlý</button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="optRir">Zapisovať RIR</label>
+        <span class="switch"><input type="checkbox" id="optRir"><i></i></span>
+      </div>
+      <p>RIR = koľko opakovaní si ešte mal v rezerve (0 = do zlyhania). Pole sa pridá ku každej sérii.</p>
+    </div>
+
+    <div class="card">
+      <h3>Úložisko</h3>
+      <p id="storeInfo"></p>
+      <div class="btns">
+        <button type="button" class="btn" id="installBtn" hidden>Nainštalovať aplikáciu</button>
+        <button type="button" class="btn danger" id="wipeBtn">Vymazať všetky dáta…</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <details class="how">
+        <summary>Ako nainštalovať na plochu telefónu</summary>
+        <ol>
+          <li><b>Ulož súbor</b> ako <code>index.html</code> (voliteľne aj <code>sw.js</code> do rovnakého priečinka, ten zabezpečí spustenie bez signálu).</li>
+          <li><b>Nahraj ho na hosting.</b> Napríklad GitHub Pages: nový repozitár, Add file → Upload files, nahraj súbory, potom Settings → Pages → Deploy from a branch → main / root. Po chvíli dostaneš adresu <code>https://meno.github.io/nazov/</code>. Netlify alebo Vercel fungujú rovnako.</li>
+          <li><b>Android (Chrome):</b> otvor adresu, menu ⋮ → „Pridať na plochu“ alebo „Nainštalovať aplikáciu“.</li>
+          <li><b>iPhone (Safari):</b> otvor adresu, tlačidlo Zdieľať → „Pridať na plochu“. Ikona na ploche má vlastné úložisko, oddelené od Safari. Pridaj ju na plochu ešte pred prvým zápisom, alebo prenes dáta zálohou (Stiahnuť zálohu → v aplikácii z plochy Obnoviť).</li>
+          <li><b>Vždy otváraj tú istú adresu.</b> Dáta sú viazané na adresu a prehliadač.</li>
+          <li><b>Aktualizácia:</b> nahraj nový súbor na hosting, aplikáciu otvor dvakrát po sebe (prvé otvorenie stiahne novú verziu).</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Hlavná navigácia">
+  <div class="in2">
+    <button type="button" data-view="log" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
+      Tréning
+    </button>
+    <button type="button" data-view="hist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      História
+    </button>
+    <button type="button" data-view="backup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>
+      Záloha
+    </button>
+  </div>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="overlay" class="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
+
+<noscript><p style="padding:16px">Táto aplikácia potrebuje zapnutý JavaScript.</p></noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================== CVIKY ==================
+     Jedna karta = jeden slot. Slot má varianty, prvá je predvolená.
+     Váhy a opakovania sa ukladajú pod id varianty, „hotovo“ pod id slotu. Id sa nikdy nemenia. */
+  var SLOTS = {
+    A: [
+      { id: "a1", code: "A1", variants: [
+        { id: "a1", short: "Hack squat", name: "Hack squat", note: "stroj · 3 × 8–10" },
+        { id: "a1-sq", short: "Drep s činkou", name: "Drep s veľkou činkou", note: "stojan na drepy · 3 × 8–10" },
+        { id: "a1-lp", short: "Leg press", name: "Leg press", note: "stroj · 3 × 10–12" }
+      ] },
+      { id: "ax", code: "+", variants: [
+        { id: "ax", short: "Predkopy", name: "Predkopy", note: "stroj · navyše · 3 × 12–15" }
+      ] },
+      { id: "a2", code: "A2", variants: [
+        { id: "a2", short: "Chest press", name: "Tlak na prsia v sede", note: "chest press · 3 × 8–12" },
+        { id: "a2-db", short: "Jednoručky na lavičke", name: "Tlaky s jednoručkami na lavičke", note: "rovná lavička · 3 × 8–10" }
+      ] },
+      { id: "a3", code: "A3", variants: [
+        { id: "a3", short: "Lat pulldown", name: "Príťahy hornej kladky", note: "lat pulldown · 3 × 8–12" }
+      ] },
+      { id: "a4", code: "A4", variants: [
+        { id: "a4", short: "Kladka v stoji", name: "Upažovanie v stoji", note: "kladka alebo stroj · 3 × 12–15" },
+        { id: "a4-m", short: "Stroj v sede", name: "Upažovanie na stroji", note: "lateral raise stroj · 3 × 12–15" },
+        { id: "a4-db", short: "Jednoručky", name: "Upažovanie s jednoručkami", note: "3 × 12–15" }
+      ] },
+      { id: "a5", code: "A5", variants: [
+        { id: "a5", short: "Pushdown", name: "Triceps na kladke", note: "pushdown · 3 × 10–12" }
+      ] },
+      { id: "a6", code: "A6", variants: [
+        { id: "a6", short: "Stroj", name: "Brucho na stroji", note: "ab crunch · 3 × 10–15" }
+      ] }
+    ],
+    B: [
+      { id: "b1", code: "B1", variants: [
+        { id: "b1", short: "Mŕtvy ťah", name: "Rumunský mŕtvy ťah", note: "činka · 3 × 8–10" },
+        { id: "b1-lc", short: "Leg curl v ľahu", name: "Leg curl v ľahu", note: "stroj · 3 × 10–12" },
+        { id: "b1-he", short: "Hyperextension", name: "Hyperextension", note: "lavica na driek · 3 × 10–12" }
+      ] },
+      { id: "b2", code: "B2", variants: [
+        { id: "b2", short: "Stroj", name: "Hip thrust na stroji", note: "3 × 8–12" },
+        { id: "b2-bb", short: "Činka na lavičke", name: "Hip thrust s činkou", note: "lavička a činka · 3 × 8–12" }
+      ] },
+      { id: "b3", code: "B3", variants: [
+        { id: "b3-db", short: "Jednoručky", name: "Tlak na ramená s jednoručkami", note: "v sede · 3 × 10–12" },
+        { id: "b3", short: "Stroj", name: "Tlak na ramená v sede", note: "shoulder press · 3 × 10–12" }
+      ] },
+      { id: "b4", code: "B4", variants: [
+        { id: "b4", short: "Vodorovne", name: "Veslovanie s hrudníkom na opore (vodorovne)", note: "chest-supported row · T-bar s oporou · 3 × 10–12" },
+        { id: "b4-hr", short: "High row", name: "High row (zhora)", note: "stroj s opierkou na hrudník · viac lats · 3 × 10–12" },
+        { id: "b4-cr", short: "Kladka v sede", name: "Veslovanie na kladke v sede", note: "vodorovne bez opory · 3 × 10–12" }
+      ] },
+      { id: "b5", code: "B5", variants: [
+        { id: "b5", short: "Bulharský drep", name: "Bulharský drep", note: "jednoručky · 3 × 10 na nohu" },
+        { id: "b5-lg", short: "Výpady", name: "Výpady v chôdzi", note: "jednoručky · 3 × 10 na nohu" },
+        { id: "b5-lp", short: "Leg press 1 noha", name: "Leg press po jednej nohe", note: "3 × 10 na nohu" }
+      ] },
+      { id: "b6", code: "B6", variants: [
+        { id: "b6", short: "Stroj", name: "Biceps na stroji", note: "biceps curl · 3 × 10–12" },
+        { id: "b6-db", short: "Jednoručky", name: "Bicepsový zdvih s jednoručkami", note: "3 × 10–12" }
+      ] },
+      { id: "b7", code: "B7", variants: [
+        { id: "b7", short: "Kladka v stoji", name: "Upažovanie v stoji", note: "kladka alebo stroj · 2–3 × 12–20" },
+        { id: "b7-m", short: "Stroj v sede", name: "Upažovanie na stroji", note: "lateral raise stroj · 2–3 × 12–20" },
+        { id: "b7-db", short: "Jednoručky", name: "Upažovanie s jednoručkami", note: "2–3 × 12–20" }
+      ] }
+    ]
+  };
+  /* Orientačné štartovacie váhy pre varianty, ktoré ešte nemajú žiadny záznam. */
+  var SEEDS = { "b3-db": "15 kg", "b4-cr": "59 kg", b5: "10 kg" };
+
+  /* História z doterajšieho denníka (Claude). Vloží sa jednorazovo pri prvom spustení, keď je úložisko prázdne. */
+  var SEED_WORKOUTS = {
+    "2026-11-24": { plan: "A", done: { a1: true, a2: true, a3: true, a4: true, a5: true, a6: true, ax: true },
+      w: { a1: ["60","70","80"], a2: ["30","30","30"], a3: ["43","49","49"], a4: ["32","32","32"], a5: ["32","32","32"], a6: ["32","32","32"], ax: ["45","40","40"] } },
+    "2026-11-27": { plan: "B", done: { b1: true, b3: true, b4: true, b5: true, b6: true, b7: true },
+      r: { "b1-lc": ["12","11","10"], b3: ["3","",""], "b3-db": ["12","12","8"], b4: ["12","",""], "b5-lp": ["12","12","12"], "b6-db": ["12","12","10"], b7: ["20","15","13"] },
+      v: { b1: "b1-lc", b3: "b3-db", b4: "b4", b5: "b5-lp", b6: "b6-db", b7: "b7" },
+      w: { "b1-lc": ["37.5","32","32"], b3: ["15","",""], "b3-db": ["15","15","15"], b4: ["15","",""], "b5-lp": ["25","25","25"], "b6-db": ["10","10","10"], b7: ["26.5","26.5","26.5"] } },
+    "2026-12-01": { plan: "A", done: { a1: true, a2: true, a3: true, a4: true, a5: true, a6: true, ax: true },
+      r: { a1: ["12","12","12"], a2: ["12","12","11"], a3: ["12","11","8"], a4: ["15","9","10"], a5: ["12","12","8"], a6: ["10","10","10"], ax: ["12","12","12"] },
+      v: { a1: "a1", a2: "a2", a3: "a3", a4: "a4", a5: "a5", a6: "a6", ax: "ax" },
+      w: { a1: ["100","100","100"], a2: ["30","30","30"], a3: ["48.5","54","54"], a4: ["32","32","32"], a5: ["34","34","34"], a6: ["70.5","70.5","70.5"], ax: ["43","43","43"] } }
+  };
+
+  var SLOT_BY_ID = {}, VAR = {};
+  Object.keys(SLOTS).forEach(function (p) {
+    SLOTS[p].forEach(function (s) {
+      SLOT_BY_ID[s.id] = s;
+      s.variants.forEach(function (v) { VAR[v.id] = { slot: s.id, v: v, code: s.code }; });
+    });
+  });
+
+  var KEY_DATA = "trening.workouts.v1", KEY_SET = "trening.settings.v1", MAX_SETS = 8;
+
+  /* ================== POMOCNÉ FUNKCIE ================== */
+  var $ = function (id) { return document.getElementById(id); };
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function todayKey() { return keyOf(new Date()); }
+  function parseKey(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  var DAY_LONG = ["nedeľa", "pondelok", "utorok", "streda", "štvrtok", "piatok", "sobota"];
+  var DAY_SHORT = ["Ne", "Po", "Ut", "St", "Št", "Pi", "So"];
+  var MONTH_GEN = ["januára", "februára", "marca", "apríla", "mája", "júna", "júla", "augusta", "septembra", "októbra", "novembra", "decembra"];
+  function fmtLong(k) {
+    var d = parseKey(k), s = DAY_LONG[d.getDay()] + " " + d.getDate() + ". " + MONTH_GEN[d.getMonth()];
+    if (d.getFullYear() !== new Date().getFullYear()) s += " " + d.getFullYear();
+    return s;
+  }
+  function fmtShort(k) { var d = parseKey(k); return d.getDate() + ". " + (d.getMonth() + 1) + "."; }
+  function fmtMid(k) { var d = parseKey(k); return DAY_SHORT[d.getDay()] + " " + d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear(); }
+  function fmtNum(s) { return String(s).replace(".", ","); }
+  function ser(n) { return n === 1 ? "séria" : (n >= 2 && n <= 4 ? "série" : "sérií"); }
+  function isKey(k) { return typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k) && !isNaN(parseKey(k).getTime()); }
+  function hasAny(a) { return Array.isArray(a) && a.some(function (x) { return typeof x === "string" && x !== ""; }); }
+  function trimLen(a) {
+    if (!Array.isArray(a)) return 0;
+    for (var i = a.length - 1; i >= 0; i--) if (a[i]) return i + 1;
+    return 0;
+  }
+  function h(tag, props, kids) {
+    var e = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k === "html") e.innerHTML = v;
+      else if (k === "dataset") Object.keys(v).forEach(function (d) { e.dataset[d] = v[d]; });
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? "" : v);
+    });
+    (kids || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return e;
+  }
+  var CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+
+  /* ================== ÚLOŽISKO ================== */
+  var storageOK = true;
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { storageOK = false; return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { storageOK = false; return false; } }
+  (function probe() {
+    try { localStorage.setItem("trening.probe", "1"); localStorage.removeItem("trening.probe"); } catch (e) { storageOK = false; }
+  })();
+
+  function sanitizeArr(a, itemMax) {
+    var out = [];
+    if (Array.isArray(a)) for (var i = 0; i < Math.min(a.length, MAX_SETS); i++) {
+      var x = a[i];
+      out.push(typeof x === "string" ? x.slice(0, itemMax) : (typeof x === "number" && isFinite(x) ? String(x).slice(0, itemMax) : ""));
+    }
+    while (out.length && out[out.length - 1] === "") out.pop();
+    return out;
+  }
+  function normalize(d, date) {
+    var s = { date: date, plan: d && d.plan === "B" ? "B" : "A", done: {}, v: {}, w: {}, r: {}, x: {}, n: {} };
+    if (!d || typeof d !== "object") return s;
+    if (d.done && typeof d.done === "object") Object.keys(d.done).forEach(function (k) { if (d.done[k] === true && SLOT_BY_ID[k]) s.done[k] = true; });
+    if (d.v && typeof d.v === "object") Object.keys(d.v).forEach(function (k) {
+      var x = d.v[k];
+      if (typeof x === "string" && VAR[x] && VAR[x].slot === k) s.v[k] = x;
+    });
+    [["w", 7], ["r", 3], ["x", 1]].forEach(function (p) {
+      var src = d[p[0]];
+      if (src && typeof src === "object") Object.keys(src).forEach(function (k) {
+        if (!VAR[k]) return;
+        var a = sanitizeArr(src[k], p[1]);
+        if (a.length) s[p[0]][k] = a;
+      });
+    });
+    if (d.n && typeof d.n === "object") Object.keys(d.n).forEach(function (k) {
+      if (VAR[k] && typeof d.n[k] === "string" && d.n[k].trim()) s.n[k] = d.n[k].slice(0, 200);
+    });
+    return s;
+  }
+  function hasContent(wk) {
+    if (!wk) return false;
+    if (Object.keys(wk.done).length || Object.keys(wk.n).length) return true;
+    return ["w", "r", "x"].some(function (k) { return Object.keys(wk[k]).some(function (vid) { return hasAny(wk[k][vid]); }); });
+  }
+
+  var workouts = {};   // { "YYYY-MM-DD": workout }
+  var settings = { theme: "dark", rir: false, lastExport: null, seeded: false, since: null };
+
+  function loadAll() {
+    var raw = lsGet(KEY_DATA);
+    if (raw) {
+      try {
+        var obj = JSON.parse(raw);
+        Object.keys(obj).forEach(function (k) { if (isKey(k)) workouts[k] = normalize(obj[k], k); });
+      } catch (e) {
+        lsSet(KEY_DATA + ".corrupt", raw);   // poškodené dáta sa nezahodia
+        workouts = {};
+      }
+    }
+    var rs = lsGet(KEY_SET);
+    if (rs) {
+      try {
+        var o = JSON.parse(rs);
+        if (o.theme === "light" || o.theme === "auto" || o.theme === "dark") settings.theme = o.theme;
+        settings.rir = o.rir === true;
+        settings.lastExport = typeof o.lastExport === "string" ? o.lastExport : null;
+        settings.seeded = o.seeded === true;
+        settings.since = typeof o.since === "string" ? o.since : null;
+      } catch (e) {}
+    }
+    if (!settings.seeded) {
+      if (!Object.keys(workouts).length) {
+        Object.keys(SEED_WORKOUTS).forEach(function (k) { workouts[k] = normalize(SEED_WORKOUTS[k], k); });
+        persist();
+      }
+      settings.seeded = true;
+      persistSettings();
+    }
+    if (!settings.since) { settings.since = new Date().toISOString(); persistSettings(); }
+    // prázdne záznamy z minulosti (len prepnutie A/B bez zápisu) sa upratujú
+    var t = todayKey(), pruned = false;
+    Object.keys(workouts).forEach(function (k) { if (k < t && !hasContent(workouts[k])) { delete workouts[k]; pruned = true; } });
+    if (pruned) persist();
+  }
+  function persist() {
+    var ok = lsSet(KEY_DATA, JSON.stringify(workouts));
+    if (!ok) updateBanner();
+    return ok;
+  }
+  function persistSettings() { lsSet(KEY_SET, JSON.stringify(settings)); }
+
+  /* ================== STAV ================== */
+  var selDate = todayKey();
+  var cur = null;            // upravovaný tréning
+  var hist = { prev: {}, last: {}, lastPlan: null };
+  var extra = {};            // počet zobrazených sérií navyše (len na obrazovke)
+  var noteOpen = {};
+  var dirty = false, touched = false, saveTimer = null, autoDate = true, bannerHidden = false;
+  var persistAsked = false;
+
+  function newWorkout(date, plan) { return normalize({ plan: plan }, date); }
+
+  /* Posledné záznamy pred zvoleným dňom: váhy a opakovania pre každú variantu, naposledy použitá varianta slotu, posledný plán. */
+  function computeHistory(sel) {
+    var dates = Object.keys(workouts).filter(function (d) { return d < sel && hasContent(workouts[d]); }).sort().reverse();
+    var prev = {}, last = {};
+    Object.keys(VAR).forEach(function (vid) {
+      for (var k = 0; k < dates.length; k++) {
+        var wk = workouts[dates[k]];
+        if (hasAny(wk.w[vid]) || hasAny(wk.r[vid])) {
+          prev[vid] = { date: dates[k], w: wk.w[vid] || [], r: wk.r[vid] || [], x: wk.x[vid] || [], n: wk.n[vid] || "" };
+          break;
+        }
+      }
+    });
+    Object.keys(SLOT_BY_ID).forEach(function (sid) {
+      var slot = SLOT_BY_ID[sid];
+      for (var k = 0; k < dates.length; k++) {
+        var wk = workouts[dates[k]], found = null, picked = wk.v[sid];
+        if (picked && (hasAny(wk.w[picked]) || hasAny(wk.r[picked]) || wk.done[sid])) found = picked;
+        if (!found) slot.variants.forEach(function (x) {
+          if (!found && (hasAny(wk.w[x.id]) || hasAny(wk.r[x.id]))) found = x.id;
+        });
+        if (found) { last[sid] = found; break; }
+      }
+    });
+    return { prev: prev, last: last, lastPlan: dates.length ? workouts[dates[0]].plan : null };
+  }
+
+  function openDate(d) {
+    flush();
+    hideToast();
+    selDate = d;
+    autoDate = d === todayKey();
+    hist = computeHistory(d);
+    cur = workouts[d] ? clone(workouts[d]) : newWorkout(d, hist.lastPlan === "A" ? "B" : "A");
+    extra = {}; noteOpen = {}; touched = false;
+    render();
+    setStatus("");
+  }
+
+  function curVar(slot) { return cur.v[slot.id] || hist.last[slot.id] || slot.variants[0].id; }
+  function getVal(kind, vid, i) { var a = cur[kind][vid]; return (a && a[i]) || ""; }
+  function setVal(kind, vid, i, val) {
+    var a = cur[kind][vid] || (cur[kind][vid] = []);
+    while (a.length <= i) a.push("");
+    a[i] = val;
+  }
+  function setCount(vid) {
+    return Math.min(MAX_SETS, Math.max(3, extra[vid] || 0, trimLen(cur.w[vid]), trimLen(cur.r[vid]), trimLen(cur.x[vid])));
+  }
+
+  /* ================== UKLADANIE ================== */
+  function setStatus(t) { $("status").textContent = t || ""; }
+  function changed() {
+    touched = true; dirty = true;
+    setStatus("Ukladám…");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 250);
+  }
+  function flush() {
+    clearTimeout(saveTimer);
+    if (!dirty || !cur) return;
+    dirty = false;
+    var wk = clone(cur);
+    ["w", "r", "x"].forEach(function (k) {
+      Object.keys(wk[k]).forEach(function (vid) {
+        var a = wk[k][vid]; while (a.length && a[a.length - 1] === "") a.pop();
+        if (!a.length) delete wk[k][vid];
+      });
+    });
+    Object.keys(wk.n).forEach(function (vid) { if (!wk.n[vid].trim()) delete wk.n[vid]; });
+    workouts[wk.date] = wk;
+    var ok = persist();
+    var d = new Date();
+    setStatus(ok ? "Uložené v tomto zariadení · " + pad(d.getHours()) + ":" + pad(d.getMinutes()) : "Nepodarilo sa uložiť do prehliadača! Stiahni si zálohu.");
+    updateBanner();
+    if (ok && !persistAsked) askPersist();
+  }
+  function askPersist() {
+    persistAsked = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(updateStoreInfo, function () {}); } catch (e) {}
+  }
+
+  /* ================== VYKRESLENIE TRÉNINGU ================== */
+  function lastText(p, withRir) {
+    var n = Math.max(trimLen(p.w), trimLen(p.r));
+    var ws = [], rs = [], i;
+    for (i = 0; i < n; i++) { ws.push(p.w[i] || ""); rs.push(p.r[i] || ""); }
+    var parts = [], wf = ws.filter(Boolean);
+    if (wf.length) {
+      var same = wf.length === n && wf.every(function (x) { return x === wf[0]; });
+      parts.push((same ? fmtNum(wf[0]) : ws.map(function (x) { return x ? fmtNum(x) : "–"; }).join("/")) + " kg");
+    }
+    if (rs.some(Boolean)) parts.push("× " + rs.map(function (x) { return x || "–"; }).join("/"));
+    var s = n + " " + ser(n) + " · " + parts.join(" ");
+    if (withRir && hasAny(p.x)) s += " · RIR " + p.x.slice(0, n).map(function (x) { return x || "–"; }).join("/");
+    return s;
+  }
+
+  function render() {
+    var slots = SLOTS[cur.plan], list = $("list");
+    $("planLabel").textContent = cur.plan;
+    $("planA").setAttribute("aria-pressed", String(cur.plan === "A"));
+    $("planB").setAttribute("aria-pressed", String(cur.plan === "B"));
+    list.classList.toggle("rir-on", settings.rir);
+    list.textContent = "";
+    slots.forEach(function (slot) { list.appendChild(buildCard(slot)); });
+    applyDone();
+    renderDateBar();
+    updateBanner();
+  }
+
+  function renderDateBar() {
+    var t = todayKey(), isToday = selDate === t;
+    $("dateLabel").textContent = (isToday ? "Dnes · " : "") + fmtLong(selDate);
+    $("dateInput").value = selDate;
+    $("todayBtn").hidden = isToday;
+  }
+
+  function buildCard(slot) {
+    var vid = curVar(slot), v = VAR[vid].v, p = hist.prev[vid];
+    var li = h("li", { class: "ex", dataset: { slot: slot.id } });
+
+    li.appendChild(h("label", { class: "check" }, [
+      h("input", { type: "checkbox", id: "chk-" + slot.id, "aria-label": "Hotovo: " + v.name }),
+      h("span", { class: "box", html: CHECK_SVG })
+    ]));
+    li.appendChild(h("div", { class: "meta" }, [
+      h("div", { class: "name" }, [h("span", { class: "code", text: slot.code }), h("h3", { text: v.name })]),
+      h("p", { class: "note", text: v.note })
+    ]));
+
+    if (slot.variants.length > 1) {
+      var fs = h("fieldset", { class: "vars" }, [h("legend", { class: "sr", text: "Varianta cviku " + slot.code })]);
+      slot.variants.forEach(function (x) {
+        fs.appendChild(h("label", { class: "chip" }, [
+          h("input", { type: "radio", name: "var-" + slot.id, value: x.id, checked: x.id === vid }),
+          h("span", { text: x.short })
+        ]));
+      });
+      li.appendChild(fs);
+    }
+
+    /* Minule: jedno ťuknutie predvyplní prázdne série rovnako ako naposledy. */
+    if (p) {
+      li.appendChild(h("button", { type: "button", class: "last", dataset: { act: "fill", vid: vid } }, [
+        h("span", { class: "l1", text: "↺ Ako minule · " + fmtShort(p.date) + " " }),
+        h("span", { class: "l2", text: lastText(p, true) })
+      ]));
+      if (p.n) li.appendChild(h("p", { class: "lastnote", text: "Poznámka minule: " + p.n }));
+    } else if (SEEDS[vid]) {
+      li.appendChild(h("button", { type: "button", class: "last", dataset: { act: "fill", vid: vid } }, [
+        h("span", { class: "l1", text: "↺ Orientačná štartovacia váha" }),
+        h("span", { class: "l2", text: fmtNum(SEEDS[vid]) })
+      ]));
+    }
+
+    var sets = h("div", { class: "sets" });
+    var n = setCount(vid);
+    for (var i = 0; i < n; i++) sets.appendChild(buildSet(slot, vid, i, p, v.name));
+    li.appendChild(sets);
+
+    var hasNote = !!(cur.n[vid] && cur.n[vid].trim());
+    li.appendChild(h("div", { class: "acts" }, [
+      n < MAX_SETS ? h("button", { type: "button", class: "mini", dataset: { act: "addset", vid: vid }, text: "+ séria" }) : null,
+      h("button", { type: "button", class: "mini" + (hasNote ? " on" : ""), dataset: { act: "note", vid: vid }, text: hasNote ? "Poznámka ✓" : "Poznámka" }),
+      h("button", { type: "button", class: "mini danger", dataset: { act: "clear", vid: vid }, text: "Vymazať cvik" })
+    ]));
+    if (hasNote || noteOpen[vid]) {
+      var ni = h("input", { type: "text", maxlength: "200", autocomplete: "off", placeholder: "Poznámka (nastavenie stroja, pocit…)",
+        "aria-label": "Poznámka k cviku " + v.name, dataset: { k: "n", vid: vid, slot: slot.id } });
+      ni.value = cur.n[vid] || "";
+      li.appendChild(h("div", { class: "notebox" }, [ni]));
+    }
+    return li;
+  }
+
+  function buildSet(slot, vid, i, p, name) {
+    function inp(kind, cls, label, ph, max, mode) {
+      var el = h("input", { type: "text", inputmode: mode, autocomplete: "off", autocapitalize: "off", enterkeyhint: "next", maxlength: String(max),
+        placeholder: ph, "aria-label": name + ", " + (i + 1) + ". séria, " + label, dataset: { k: kind, vid: vid, slot: slot.id, i: String(i) } });
+      el.value = getVal(kind, vid, i);
+      return h("div", { class: "in " + cls }, [el]);
+    }
+    var phW = p && p.w[i] ? fmtNum(p.w[i]) : "0", phR = p && p.r[i] ? p.r[i] : "0";
+    return h("div", { class: "set" }, [
+      h("span", { class: "sl", text: String(i + 1) }),
+      inp("w", "kg", "váha v kg", phW, 7, "decimal"),
+      inp("r", "rp", "opakovania", phR, 3, "numeric"),
+      inp("x", "rir", "RIR, rezerva opakovaní", "RIR", 1, "numeric"),
+      h("button", { type: "button", class: "x", "aria-label": (i + 1) + ". séria: vymazať", dataset: { act: "clearset", vid: vid, i: String(i) }, text: "✕" })
+    ]);
+  }
+
+  function applyDone() {
+    var slots = SLOTS[cur.plan], n = 0;
+    slots.forEach(function (slot) {
+      var cb = $("chk-" + slot.id), d = cur.done[slot.id] === true;
+      if (cb) { cb.checked = d; var li = cb.closest(".ex"); if (li) li.classList.toggle("done", d); }
+      if (d) n++;
+    });
+    $("count").textContent = n + " / " + slots.length;
+    $("barFill").style.width = (slots.length ? (n / slots.length) * 100 : 0) + "%";
+  }
+
+  /* ---------- akcie nad cvikom ---------- */
+  function fillFromLast(vid) {
+    var p = hist.prev[vid], any = false, i;
+    if (p) {
+      var n = Math.max(trimLen(p.w), trimLen(p.r));
+      for (i = 0; i < n; i++) {
+        if (p.w[i] && !getVal("w", vid, i)) { setVal("w", vid, i, p.w[i]); any = true; }
+        if (p.r[i] && !getVal("r", vid, i)) { setVal("r", vid, i, p.r[i]); any = true; }
+      }
+    } else if (SEEDS[vid]) {
+      var num = String(parseFloat(SEEDS[vid]) || "");
+      for (i = 0; i < 3; i++) if (num && !getVal("w", vid, i)) { setVal("w", vid, i, num); any = true; }
+    }
+    if (any) cur.v[VAR[vid].slot] = vid;
+    return any;
+  }
+  function withUndo(msg, fn) {
+    var snap = clone(cur);
+    fn();
+    render();
+    changed();
+    toast(msg, function () { cur = snap; render(); changed(); });
+  }
+
+  var list = $("list");
+  list.addEventListener("input", function (e) {
+    var t = e.target, d = t.dataset;
+    if (!d || !d.k) return;
+    var vid = d.vid;
+    if (d.k === "n") { cur.n[vid] = t.value.slice(0, 200); cur.v[d.slot] = vid; changed(); return; }
+    var v = t.value;
+    if (d.k === "w") {
+      v = v.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+      var dot = v.indexOf(".");
+      if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, "");
+    } else v = v.replace(/[^0-9]/g, "");
+    if (v !== t.value) t.value = v;
+    setVal(d.k, vid, Number(d.i), v);
+    cur.v[d.slot] = vid;
+    changed();
+  });
+  list.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.type === "radio") {
+      var sid = t.name.replace("var-", "");
+      cur.v[sid] = t.value;
+      render();
+      var again = list.querySelector('input[name="var-' + sid + '"]:checked');
+      if (again) again.focus();
+      changed();
+      return;
+    }
+    if (t.type === "checkbox") {
+      var id = t.id.replace("chk-", ""), slot = SLOT_BY_ID[id];
+      if (!slot) return;
+      if (t.checked) {
+        var vid = curVar(slot), snap = clone(cur), filled = false;
+        // Zaškrtnutie bez zapísaných čísel = „urobil som ako minule“ (len podľa skutočnej histórie)
+        if (hist.prev[vid] && !hasAny(cur.w[vid]) && !hasAny(cur.r[vid])) filled = fillFromLast(vid);
+        cur.done[id] = true; cur.v[id] = vid;
+        if (filled) { render(); toast("Predvyplnené ako minule", function () { cur = snap; render(); changed(); }); }
+      } else delete cur.done[id];
+      applyDone();
+      changed();
+    }
+  });
+  list.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-act]");
+    if (!b) return;
+    var act = b.dataset.act, vid = b.dataset.vid, i = Number(b.dataset.i);
+    if (act === "fill") {
+      withUndo("Predvyplnené ako minule", function () { fillFromLast(vid); });
+    } else if (act === "addset") {
+      extra[vid] = Math.min(MAX_SETS, setCount(vid) + 1);
+      render();
+      var inputs = list.querySelectorAll('input[data-vid="' + vid + '"][data-k="w"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    } else if (act === "note") {
+      noteOpen[vid] = !noteOpen[vid];
+      if (!noteOpen[vid] && !(cur.n[vid] || "").trim()) delete cur.n[vid];
+      render();
+      var ni = list.querySelector('input[data-k="n"][data-vid="' + vid + '"]');
+      if (ni) ni.focus();
+    } else if (act === "clear") {
+      withUndo("Cvik vymazaný", function () {
+        ["w", "r", "x", "n"].forEach(function (k) { delete cur[k][vid]; });
+        delete cur.done[VAR[vid].slot];
+        extra[vid] = 0;
+      });
+    } else if (act === "clearset") {
+      withUndo(i + 1 + ". séria vymazaná", function () {
+        ["w", "r", "x"].forEach(function (k) { if (cur[k][vid] && i < cur[k][vid].length) cur[k][vid][i] = ""; });
+        if (i >= 3) extra[vid] = Math.max(3, Math.max(trimLen(cur.w[vid]), trimLen(cur.r[vid]), trimLen(cur.x[vid])));
+      });
+    }
+  });
+  document.querySelector(".seg[aria-label^='Tréning']").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-plan]");
+    if (!b || b.dataset.plan === cur.plan) return;
+    cur.plan = b.dataset.plan;
+    render();
+    changed();
+  });
+  $("dateInput").addEventListener("change", function (e) { if (isKey(e.target.value)) openDate(e.target.value); });
+  $("todayBtn").addEventListener("click", function () { openDate(todayKey()); });
+
+  /* ================== TOAST A DIALÓG ================== */
+  var toastTimer = null;
+  function hideToast() { clearTimeout(toastTimer); $("toast").hidden = true; }
+  function toast(msg, undoFn) {
+    var el = $("toast");
+    clearTimeout(toastTimer);
+    el.textContent = "";
+    el.appendChild(h("span", { text: msg }));
+    if (undoFn) el.appendChild(h("button", { type: "button", text: "Späť", onclick: function () { hideToast(); undoFn(); } }));
+    el.hidden = false;
+    toastTimer = setTimeout(hideToast, undoFn ? 7000 : 3500);
+  }
+  function sheet(title, text, buttons) {
+    var s = $("sheet");
+    s.textContent = "";
+    s.appendChild(h("h3", { id: "sheetTitle", text: title }));
+    if (text) s.appendChild(h("p", { text: text }));
+    var box = h("div", { class: "btns" });
+    buttons.forEach(function (b) {
+      box.appendChild(h("button", { type: "button", class: "btn" + (b.kind ? " " + b.kind : ""), text: b.label, onclick: function () { closeSheet(); if (b.fn) b.fn(); } }));
+    });
+    s.appendChild(box);
+    $("overlay").hidden = false;
+    var first = box.querySelector("button"); if (first) first.focus();
+  }
+  function closeSheet() { $("overlay").hidden = true; }
+  $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay")) closeSheet(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+
+  /* ================== ZÁLOŽKY ================== */
+  function showView(name) {
+    ["log", "hist", "backup"].forEach(function (n) { $("view-" + n).hidden = n !== name; });
+    document.querySelectorAll("nav.tabs button").forEach(function (b) {
+      if (b.dataset.view === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    if (name === "hist") renderHistory();
+    if (name === "backup") renderBackup();
+    window.scrollTo(0, 0);
+  }
+  document.querySelector("nav.tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-view]");
+    if (b) { flush(); showView(b.dataset.view); }
+  });
+
+  /* ================== HISTÓRIA ================== */
+  function renderHistory() {
+    var box = $("histList");
+    box.textContent = "";
+    var dates = Object.keys(workouts).filter(function (d) { return hasContent(workouts[d]); }).sort().reverse();
+    if (!dates.length) { box.appendChild(h("p", { class: "empty", text: "Zatiaľ žiadne tréningy. Prvý zápis sa objaví tu." })); return; }
+    dates.forEach(function (d, idx) {
+      var wk = workouts[d], slots = SLOTS[wk.plan], done = Object.keys(wk.done).length;
+      var body = h("div", { class: "hbody" });
+      slots.forEach(function (slot) {
+        var vids = slot.variants.filter(function (x) {
+          return hasAny(wk.w[x.id]) || hasAny(wk.r[x.id]) || hasAny(wk.x[x.id]) || (wk.n[x.id] && wk.n[x.id].trim());
+        });
+        if (!vids.length && wk.done[slot.id]) {
+          var cv = wk.v[slot.id] && VAR[wk.v[slot.id]] ? wk.v[slot.id] : slot.variants[0].id;
+          vids = [VAR[cv].v];
+        }
+        vids.forEach(function (x) {
+          var hasSets = hasAny(wk.w[x.id]) || hasAny(wk.r[x.id]);
+          var txt = hasSets ? lastText({ w: wk.w[x.id] || [], r: wk.r[x.id] || [], x: wk.x[x.id] || [] }, true) : (wk.done[slot.id] ? "hotovo, bez zapísaných čísel" : "");
+          var right = h("div", { class: "hv" }, [h("b", { text: x.name }), txt ? h("small", { text: txt }) : null, wk.n[x.id] ? h("small", { text: "Poznámka: " + wk.n[x.id] }) : null]);
+          body.appendChild(h("div", { class: "hl" }, [h("span", { class: "code", text: slot.code }), right]));
+        });
+      });
+      body.appendChild(h("div", { class: "acts" }, [
+        h("button", { type: "button", class: "mini pri", text: "Upraviť", onclick: function () { openDate(d); showView("log"); } }),
+        h("button", { type: "button", class: "mini danger", text: "Zmazať tréning", onclick: function () { deleteWorkout(d); } })
+      ]));
+      var det = h("details", { class: "hcard" }, [
+        h("summary", {}, [
+          h("span", { class: "plan", text: wk.plan }),
+          h("span", { class: "hd" }, [fmtMid(d), h("div", { class: "hs", text: done + " / " + slots.length + " cvikov" })])
+        ]),
+        body
+      ]);
+      if (idx === 0) det.open = true;
+      box.appendChild(det);
+    });
+  }
+  function deleteWorkout(d) {
+    var copy = clone(workouts[d]);
+    delete workouts[d];
+    if (cur && cur.date === d) { dirty = false; clearTimeout(saveTimer); }
+    persist();
+    if (selDate === d) { hist = computeHistory(d); cur = newWorkout(d, hist.lastPlan === "A" ? "B" : "A"); extra = {}; noteOpen = {}; render(); }
+    renderHistory();
+    toast("Tréning " + fmtShort(d) + " zmazaný", function () {
+      workouts[d] = copy;
+      persist();
+      if (selDate === d) openDate(d);
+      renderHistory();
+    });
+  }
+
+  /* ================== ZÁLOHA ================== */
+  function daysSince(iso) { return iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : null; }
+  function lastExportText() {
+    var n = daysSince(settings.lastExport);
+    if (n === null || isNaN(n)) return "nikdy";
+    if (n <= 0) return "dnes";
+    if (n === 1) return "včera";
+    return "pred " + n + " dňami";
+  }
+  function workoutCount() { return Object.keys(workouts).filter(function (d) { return hasContent(workouts[d]); }).length; }
+
+  function updateBanner() {
+    var b = $("banner"), txt = $("bannerText"), go = $("bannerGo");
+    if (!storageOK) {
+      txt.textContent = "Ukladanie v tomto prehliadači nie je dostupné (súkromný režim alebo zablokované úložisko). Údaje zostanú len do zatvorenia stránky, preto si ich zálohuj.";
+      go.textContent = "Stiahnuť zálohu"; b.classList.add("warn"); b.hidden = false; return;
+    }
+    b.classList.remove("warn");
+    var n = daysSince(settings.lastExport || settings.since);
+    var stale = (n === null || isNaN(n) || n >= 7) && workoutCount() > 0;
+    if (stale && !bannerHidden) {
+      txt.textContent = settings.lastExport ? "Posledná záloha je " + lastExportText() + ". Stiahni si novú, aby si o históriu neprišiel." : "Zatiaľ si nestiahol žiadnu zálohu. Stiahni si ju, aby si o históriu neprišiel.";
+      b.hidden = false;
+    } else b.hidden = true;
+  }
+  $("bannerGo").addEventListener("click", exportJson);
+  $("bannerX").addEventListener("click", function () { bannerHidden = true; updateBanner(); });
+
+  function updateStoreInfo() {
+    var el = $("storeInfo");
+    if (!el) return;
+    var s = storageOK ? "Dáta sa ukladajú priamo v tomto zariadení (localStorage), aj bez signálu." : "Ukladanie v prehliadači nie je dostupné, údaje zostanú len na tejto stránke.";
+    el.textContent = s;
+    try {
+      if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (p) {
+        el.textContent = s + (p ? " Trvalé úložisko: zapnuté." : " Trvalé úložisko: nepotvrdené, prehliadač môže údaje pri nedostatku miesta vymazať, preto zálohuj.");
+      });
+    } catch (e) {}
+  }
+  function renderBackup() {
+    $("kvCount").textContent = String(workoutCount());
+    $("kvLast").textContent = lastExportText();
+    document.querySelectorAll("[data-theme-pick]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.themePick === settings.theme)); });
+    $("optRir").checked = settings.rir;
+    $("expShare").hidden = !canShareFiles();
+    updateStoreInfo();
+  }
+
+  function buildBackup() {
+    var out = { app: "trening-dennik", schema: 2, exportedAt: new Date().toISOString(), settings: { theme: settings.theme, rir: settings.rir }, exercises: {}, workouts: {} };
+    Object.keys(VAR).forEach(function (vid) { out.exercises[vid] = VAR[vid].code + " " + VAR[vid].v.name; });
+    Object.keys(workouts).sort().forEach(function (d) {
+      if (!hasContent(workouts[d])) return;
+      var wk = clone(workouts[d]); delete wk.date; out.workouts[d] = wk;
+    });
+    return out;
+  }
+  function backupText() { return JSON.stringify(buildBackup(), null, 1); }
+  function backupName() { return "trening-zaloha-" + todayKey() + ".json"; }
+  function markExported() { settings.lastExport = new Date().toISOString(); persistSettings(); bannerHidden = false; updateBanner(); if (!$("view-backup").hidden) renderBackup(); }
+  function download(name, text, mime) {
+    var url = URL.createObjectURL(new Blob([text], { type: mime }));
+    var a = h("a", { href: url, download: name });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 5000);
+  }
+  function exportJson() {
+    flush();
+    download(backupName(), backupText(), "application/json");
+    markExported();
+    toast("Záloha stiahnutá (" + workoutCount() + " tréningov)");
+  }
+  function canShareFiles() {
+    try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File(["{}"], "a.json", { type: "application/json" })] })); } catch (e) { return false; }
+  }
+  function shareJson() {
+    flush();
+    var f = new File([backupText()], backupName(), { type: "application/json" });
+    navigator.share({ files: [f], title: "Záloha tréningového denníka" }).then(function () { markExported(); }, function () {});
+  }
+  function copyJson() {
+    flush();
+    var t = backupText();
+    function ok() { markExported(); toast("Záloha skopírovaná do schránky"); }
+    function fallback() {
+      var ta = h("textarea", { style: "position:fixed;opacity:0;top:0" }); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { if (document.execCommand("copy")) ok(); else toast("Kopírovanie sa nepodarilo, použi stiahnutie súboru"); } catch (e) { toast("Kopírovanie sa nepodarilo, použi stiahnutie súboru"); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
+  }
+  function csvEsc(s) { s = String(s === null || s === undefined ? "" : s); return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function exportCsv() {
+    flush();
+    var rows = [["datum", "plan", "kod", "cvik", "varianta", "seria", "vaha_kg", "opakovania", "rir", "hotovo", "poznamka"]];
+    Object.keys(workouts).sort().forEach(function (d) {
+      var wk = workouts[d];
+      if (!hasContent(wk)) return;
+      SLOTS[wk.plan].forEach(function (slot) {
+        var any = false, dn = wk.done[slot.id] ? "ano" : "nie";
+        slot.variants.forEach(function (x) {
+          var w = wk.w[x.id] || [], r = wk.r[x.id] || [], q = wk.x[x.id] || [], note = wk.n[x.id] || "";
+          var n = Math.max(trimLen(w), trimLen(r), trimLen(q));
+          if (!n && !note) return;
+          any = true;
+          for (var i = 0; i < n; i++) rows.push([d, wk.plan, slot.code, x.name, x.short, i + 1, fmtNum(w[i] || ""), r[i] || "", q[i] || "", dn, i === 0 ? note : ""]);
+          if (!n) rows.push([d, wk.plan, slot.code, x.name, x.short, "", "", "", "", dn, note]);
+        });
+        if (!any && wk.done[slot.id]) {
+          var cv = wk.v[slot.id] && VAR[wk.v[slot.id]] ? VAR[wk.v[slot.id]].v : slot.variants[0];
+          rows.push([d, wk.plan, slot.code, cv.name, cv.short, "", "", "", "", "ano", ""]);
+        }
+      });
+    });
+    var csv = "﻿" + rows.map(function (r) { return r.map(csvEsc).join(";"); }).join("\r\n");
+    download("trening-" + todayKey() + ".csv", csv, "text/csv;charset=utf-8");
+    toast("CSV stiahnuté");
+  }
+  $("expJson").addEventListener("click", exportJson);
+  $("expShare").addEventListener("click", shareJson);
+  $("expCopy").addEventListener("click", copyJson);
+  $("expCsv").addEventListener("click", exportCsv);
+
+  /* ---------- obnovenie ---------- */
+  function extractWorkouts(parsed) {
+    var src = parsed && typeof parsed === "object" ? (parsed.workouts !== undefined ? parsed.workouts : parsed) : null;
+    var out = {};
+    if (Array.isArray(src)) src.forEach(function (it) { if (it && isKey(it.date)) out[it.date] = normalize(it, it.date); });
+    else if (src && typeof src === "object") Object.keys(src).forEach(function (k) { if (isKey(k) && src[k] && typeof src[k] === "object") out[k] = normalize(src[k], k); });
+    Object.keys(out).forEach(function (k) { if (!hasContent(out[k])) delete out[k]; });
+    return out;
+  }
+  function applyImport(incoming, parsed, replace) {
+    flush();
+    dirty = false;
+    if (replace) workouts = {};
+    Object.keys(incoming).forEach(function (k) { workouts[k] = incoming[k]; });
+    if (parsed && parsed.settings && typeof parsed.settings === "object") {
+      var s = parsed.settings;
+      if (s.theme === "light" || s.theme === "auto" || s.theme === "dark") settings.theme = s.theme;
+      if (typeof s.rir === "boolean") settings.rir = s.rir;
+      applyTheme();
+    }
+    persist(); persistSettings();
+    openDate(selDate);
+    renderBackup();
+    toast("Obnovených " + Object.keys(incoming).length + " tréningov");
+  }
+  $("impBtn").addEventListener("click", function () { $("impFile").value = ""; $("impFile").click(); });
+  $("impFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onerror = function () { toast("Súbor sa nepodarilo prečítať"); };
+    rd.onload = function () {
+      var parsed;
+      try { parsed = JSON.parse(String(rd.result).replace(/^﻿/, "")); } catch (err) { toast("Súbor nie je platná záloha (JSON)"); return; }
+      var inc = extractWorkouts(parsed), ks = Object.keys(inc).sort();
+      if (!ks.length) { toast("V súbore som nenašiel žiadne tréningy"); return; }
+      var range = ks.length > 1 ? fmtShort(ks[0]) + " až " + fmtShort(ks[ks.length - 1]) + " " + parseKey(ks[ks.length - 1]).getFullYear() : fmtShort(ks[0]) + " " + parseKey(ks[0]).getFullYear();
+      sheet("Obnoviť " + ks.length + " tréningov?", "Našiel som tréningy: " + range + ". V zariadení máš teraz " + workoutCount() + ".", [
+        { label: "Zlúčiť (rovnaké dni sa prepíšu)", kind: "pri", fn: function () { applyImport(inc, parsed, false); } },
+        { label: "Nahradiť všetky dáta v zariadení", kind: "danger", fn: function () { applyImport(inc, parsed, true); } },
+        { label: "Zrušiť" }
+      ]);
+    };
+    rd.readAsText(f);
+  });
+
+  $("wipeBtn").addEventListener("click", function () {
+    sheet("Vymazať všetky dáta?", "Zmaže sa celá história v tomto zariadení. Ak nemáš zálohu, nedá sa to vrátiť.", [
+      { label: "Najprv stiahnuť zálohu", kind: "pri", fn: exportJson },
+      { label: "Vymazať všetko", kind: "danger", fn: function () {
+        dirty = false; clearTimeout(saveTimer);
+        workouts = {}; persist();
+        openDate(selDate); renderBackup();
+        toast("Všetky dáta vymazané");
+      } },
+      { label: "Zrušiť" }
+    ]);
+  });
+
+  /* ---------- nastavenia ---------- */
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", settings.theme);
+    var light = settings.theme === "light" || (settings.theme === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute("content", light ? "#F2F5F4" : "#0D1312");
+  }
+  $("themeSeg").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-theme-pick]");
+    if (!b) return;
+    settings.theme = b.dataset.themePick; persistSettings(); applyTheme(); renderBackup();
+  });
+  $("optRir").addEventListener("change", function (e) {
+    settings.rir = e.target.checked; persistSettings();
+    $("list").classList.toggle("rir-on", settings.rir);
+  });
+
+  /* ================== PWA ================== */
+  function makeIcon(size) {
+    var c = document.createElement("canvas");
+    c.width = c.height = size;
+    var g = c.getContext("2d"), u = size / 64;
+    g.fillStyle = "#0F766E";
+    g.fillRect(0, 0, size, size);
+    g.strokeStyle = "#FFFFFF"; g.lineWidth = 5 * u; g.lineCap = "round";
+    [[20, 18, 20, 46], [44, 18, 44, 46], [12, 25, 12, 39], [52, 25, 52, 39], [20, 32, 44, 32]].forEach(function (l) {
+      g.beginPath(); g.moveTo(l[0] * u, l[1] * u); g.lineTo(l[2] * u, l[3] * u); g.stroke();
+    });
+    return c.toDataURL("image/png");
+  }
+  function setupPwa() {
+    try {
+      var i192 = makeIcon(192), i512 = makeIcon(512);
+      document.head.appendChild(h("link", { rel: "apple-touch-icon", href: makeIcon(180) }));
+      var base = location.href.split("#")[0].split("?")[0];
+      var manifest = {
+        name: "Tréningový denník", short_name: "Tréning", lang: "sk", display: "standalone", orientation: "portrait",
+        start_url: base, scope: base.replace(/[^\/]*$/, ""), background_color: "#0D1312", theme_color: "#0D1312",
+        icons: [{ src: i192, sizes: "192x192", type: "image/png", purpose: "any" }, { src: i512, sizes: "512x512", type: "image/png", purpose: "any" }]
+      };
+      var url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+      document.head.appendChild(h("link", { rel: "manifest", href: url }));
+    } catch (e) {}
+    try {
+      if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () {});
+    } catch (e) {}
+    var deferred = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault(); deferred = e; $("installBtn").hidden = false;
+    });
+    $("installBtn").addEventListener("click", function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.then(function () { deferred = null; $("installBtn").hidden = true; }, function () {});
+    });
+    window.addEventListener("appinstalled", function () { $("installBtn").hidden = true; });
+  }
+
+  /* ================== ŠTART ================== */
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { flush(); return; }
+    // appka bola cez noc otvorená: nový deň, ak sa nič nezapisovalo
+    if (autoDate && !touched && selDate !== todayKey() && !$("view-log").hidden) openDate(todayKey());
+  });
+
+  loadAll();
+  applyTheme();
+  openDate(selDate);
+  setupPwa();
+})();
+</script>
+</body>
+</html>
